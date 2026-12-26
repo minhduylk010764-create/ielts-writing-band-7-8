@@ -9,11 +9,11 @@ Mỗi buổi là một trang HTML riêng, có yêu cầu đề, đồng hồ và
 
 ## Cách làm bài
 
-1. Tải file về máy rồi mở bằng Chrome.
+1. Mở https://minhduylk010764-create.github.io/ielts-writing-band-7-8/ và chọn buổi học.
 2. Làm lần lượt từng phần theo khung Yêu cầu.
-3. Vào phần Nộp bài, bấm **Copy bài làm** để gửi đi chấm.
+3. Vào phần Nộp bài, bấm **Copy bài làm** rồi gửi cho người chấm.
 
-Nút **Nộp bài** và **Nhờ Claude soát lỗi** chỉ hiện khi mở trang trên claude.ai. Mở từ đây thì tự tìm lỗi rồi so với bài tham khảo. Nháp lưu riêng trong từng trình duyệt.
+Bài làm chỉ lưu trong trình duyệt của người làm, không gửi đi đâu. Đổi máy hoặc xóa dữ liệu trình duyệt thì mất nháp.
 
 Đáp án và bài tham khảo nằm ngay trong file. Số liệu trong đề là giả định, bài tham khảo chưa qua giám khảo chấm.
 

@@ -11,6 +11,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+html:not(.cl) .co-cl,html.cl .ko-cl{display:none}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans Pro","Source Sans 3",system-ui,sans-serif;overflow-x:clip}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:52px;padding:0 12px;background:var(--dam);color:#fff}
@@ -196,7 +197,7 @@ const deThi=p=>p.thi?`<div class="hl"><p>You should spend about ${p.task===2?40:
 const de=p=>`<div class="de">${deThi(p)}${p.hinh?`<figure class="hinh">${p.hinh}</figure>`:""}${[].concat(p.bieudo||[]).map(bieu).join("")}${bang(p.bang)}</div>`;
 const o=(p,k,nhan,cls,khoa)=>`<label for="${p.id}-${k}">${nhan}</label><textarea id="${p.id}-${k}" data-k="${k}" class="${cls||""}" spellcheck="false" autocapitalize="off" autocorrect="off" ${khoa?"readonly":""}>${esc(X(p).v[k])}</textarea><div class="dem" data-dem="${k}"></div>`;
 const yeuCau=(p,yc=p.yc,dat=p.dat,b=X(p).b)=>{const m=buoc(p)[b];return`<section class="yc"><h2>Yêu cầu</h2><p>${m?`Thời gian: <b>${m} phút</b>${mem(p,b)?", quá giờ vẫn làm tiếp được":", hết giờ bài tự khóa"}.`:"Không bấm giờ."}${p.tu&&!mem(p,b)?` Độ dài: <b>${p.tu}</b>.`:""}</p><ol>${(yc||[]).map(l=>`<li>${l}</li>`).join("")}</ol>${dat?`<p><b>Đạt khi</b> ${dat}</p>`:""}</section>`};
-const YC_SUA=["<b>Tự tìm lỗi trước:</b> đọc lại vòng 1, ghi từng lỗi vào ô theo dạng cụm sai → cụm đúng.","<b>Đối chiếu:</b> bấm Nhờ Claude soát lỗi và xem lỗi nào bạn bỏ sót.","<b>Viết lại</b> những cụm còn sai cho đúng. Bài tham khảo để dành đến sau vòng 2."];
+const YC_SUA=["<b>Tự tìm lỗi trước:</b> đọc lại vòng 1, ghi từng lỗi vào ô theo dạng cụm sai → cụm đúng.","<b>Đối chiếu:</b> <span class=co-cl>bấm Nhờ Claude soát lỗi</span><span class=ko-cl>mở bài tham khảo ngay dưới vòng 1</span> và xem lỗi nào bạn bỏ sót.","<b>Viết lại</b> những cụm còn sai cho đúng.<span class=co-cl> Bài tham khảo để dành đến sau vòng 2.</span>"];
 const YC_V2=["Viết lại đúng đoạn đó từ giấy trắng. Bài cũ và danh sách lỗi đã được ẩn.","Dùng những cụm bạn vừa sửa, không cần giống từng chữ bài cũ."];
 const cho=(p,yc,dat)=>`<div class="cho"><strong>${buoc(p)[X(p).b]}:00</strong>${yeuCau(p,yc,dat)}${p.kieu==="viet"?"<p>Đề hiện ra khi bạn bấm Bắt đầu.</p>":""}<button class="nut" data-a="bd">Bắt đầu</button></div>${p.kieu==="viet"||mem(p,X(p).b)&&p.kieu==="lap"?"":`<h2>Đề bài</h2>${de(p)}`}`;
 const het=(t="Nộp phần này")=>`<div class="hang"><button class="nut" data-a="het">${t}</button></div>`;
@@ -239,7 +240,7 @@ Reply with only this JSON: {"loi":[{"sai":"","sua":"","loai":"","vi":""}],"y":""
 const LOI_SM={not_granted:"Trang chưa được phép dùng Claude. Bạn mở bài tham khảo để tự đối chiếu.",sampling_disabled:"Tài khoản này không dùng được Claude ở đây. Bạn mở bài tham khảo để tự đối chiếu.",rate_limited:"Claude đang quá lượt. Bạn thử lại sau ít phút."};
 
 const ve={
- viet(p){const x=X(p);if(x.b>=1)return`<div class="doi">${de(p)}<div>${o(p,"bai","Bài của bạn (đã khóa)","dai",1)}${p.thi?`<p><b>Bước tiếp theo:</b> mở phần Nộp bài và nộp để được chấm đủ 4 tiêu chí.</p>`:soatO(p,"bai")}${mau(p.mau)}</div></div>`;
+ viet(p){const x=X(p);if(x.b>=1)return`<div class="doi">${de(p)}<div>${o(p,"bai","Bài của bạn (đã khóa)","dai",1)}${p.thi?`<p><b>Bước tiếp theo:</b> mở phần Nộp bài<span class="co-cl"> và nộp</span><span class="ko-cl">, copy bài làm và gửi cho người chấm</span> để được chấm đủ 4 tiêu chí.</p>`:soatO(p,"bai")}${mau(p.mau)}</div></div>`;
   if(!x.t0)return cho(p);
   return`${yeuCau(p)}<div class="doi">${de(p)}<div>${o(p,"bai","Bài viết, "+p.tu,"dai")}${het("Nộp sớm")}</div></div>`},
  khung(p){const x=X(p),k=x.b>=1;if(!k&&!x.t0)return cho(p);
@@ -253,9 +254,9 @@ const ve={
   if(x.b<3&&!x.t0)return`<h2>${nhan[x.b]}</h2>${cho(p,yc[x.b],dat[x.b])}`;
   if(x.b===0||x.b===2)return`${yeuCau(p,yc[x.b],dat[x.b])}<div class="doi">${de(p)}<div>${o(p,x.b?"v2":"v1",nhan[x.b],"dai")}${het("Xong sớm")}</div></div>`;
   const so=`<h2>Số lỗi vòng 1</h2><div class="lo">${BAI.loi.map((l,i)=>`<div><span>${l}</span><button data-a="bot" data-k="l${i}" aria-label="Bớt ${l}">−</button><b id="so-l${i}">${v["l"+i]||0}</b><button data-a="them" data-k="l${i}" aria-label="Thêm ${l}">+</button></div>`).join("")}</div>`;
-  if(x.b===1)return`${yeuCau(p,YC_SUA,"")}<div class="doi"><div class="o"><h2 style="margin-top:0">Vòng 1</h2><p class="bai hl">${esc(v.v1)||"Chưa viết gì."}</p>${soatO(p,"v1")}<details><summary>Không dùng được Claude? Mở bài tham khảo</summary>${mau(p.mau)}</details></div><div>${o(p,"sua","Cụm sai → cụm đúng","dai")}${so}${het("Sửa xong")}</div></div>`;
+  if(x.b===1)return`${yeuCau(p,YC_SUA,"")}<div class="doi"><div class="o"><h2 style="margin-top:0">Vòng 1</h2><p class="bai hl">${esc(v.v1)||"Chưa viết gì."}</p>${soatO(p,"v1")}<details><summary><span class="co-cl">Không dùng được Claude? </span>Mở bài tham khảo</summary>${mau(p.mau)}</details></div><div>${o(p,"sua","Cụm sai → cụm đúng","dai")}${so}${het("Sửa xong")}</div></div>`;
   return`<div class="doi">${[["Vòng 1",v.v1],["Vòng 2",v.v2]].map(([t,b])=>`<div class="o"><h2 style="margin-top:0">${t}</h2><p class="dem">${dtu(b||"")} từ, ${dcau(b||"")} câu</p><p class="bai hl">${esc(b)||"Chưa viết gì."}</p>${soatO(p,t==="Vòng 1"?"v1":"v2")}</div>`).join("")}</div>${mau(p.mau)}${v.sua?`<div class="o"><h2 style="margin-top:0">Cụm đã sửa</h2><p class="bai hl">${esc(v.sua)}</p></div>`:""}`},
- nop(p){const h=P.filter(q=>q!==p),x=X(p);return`<div class="o"><div class="scroll"><table><thead><tr><th>Phần</th><th>Kết quả</th><th>Phút</th></tr></thead><tbody>${h.map(q=>`<tr><td>${q.ten}</td><td>${tom(q)}</td><td>${phut(q)}</td></tr>`).join("")}</tbody></table></div></div><p style="margin-top:16px">Nộp được bất cứ lúc nào, kể cả khi mới làm xong đề mốc đầu. Sau khi nộp, mở chat và nhắn: <b>chấm bài ${BAI.ten}</b>.</p><div class="hang"><button class="nut" data-a="nop" id="bnop" hidden>Nộp bài</button><button class="nut nhe" data-a="copy">Copy bài làm</button></div><p id="bao" role="status">${x.nop?"Đã nộp lúc "+esc(x.nop)+".":""}</p><textarea id="ban" class="dai" readonly hidden aria-label="Bài làm để copy"></textarea>`}
+ nop(p){const h=P.filter(q=>q!==p),x=X(p);return`<div class="o"><div class="scroll"><table><thead><tr><th>Phần</th><th>Kết quả</th><th>Phút</th></tr></thead><tbody>${h.map(q=>`<tr><td>${q.ten}</td><td>${tom(q)}</td><td>${phut(q)}</td></tr>`).join("")}</tbody></table></div></div><p class="co-cl" style="margin-top:16px">Nộp được bất cứ lúc nào, kể cả khi chưa làm hết các phần. Sau khi nộp, mở chat và nhắn: <b>chấm bài ${BAI.ten}</b>.</p><p class="ko-cl" style="margin-top:16px">Bấm Copy bài làm rồi gửi cho giáo viên, hoặc dán vào Claude để được chấm. Bài chỉ lưu trong trình duyệt này.</p><div class="hang"><button class="nut" data-a="nop" id="bnop" hidden>Nộp bài</button><button class="nut nhe" data-a="copy">Copy bài làm</button></div><p id="bao" role="status">${x.nop?"Đã nộp lúc "+esc(x.nop)+".":""}</p><textarea id="ban" class="dai" readonly hidden aria-label="Bài làm để copy"></textarea>`}
 };
 const phut=q=>{const g=X(q).g.filter(n=>n!=null);return g.length?g.map(n=>Math.floor(n/60)+":"+String(n%60).padStart(2,0)).join(" + "):"–"};
 const viet=t=>t?dtu(t)+" từ, "+dcau(t)+" câu":"–";
@@ -303,7 +304,7 @@ const lam={
   try{const r=await sm.json(lenhSoat(p,k)),c=chuan(bai).toLowerCase(),f={loi:(Array.isArray(r?.loi)?r.loi:[]).filter(l=>l&&l.sai&&l.sua&&chuan(String(l.sai))!==chuan(String(l.sua))&&c.includes(chuan(String(l.sai)).toLowerCase())).slice(0,10).map(l=>({sai:String(l.sai),sua:String(l.sua),loai:BAI.loi.includes(l.loai)?l.loai:"Khác",vi:String(l.vi||"")})),y:String(r?.y||"")};
    x.v["fb_"+k]=f;if(k==="v1")BAI.loi.forEach((l,i)=>{x.v["l"+i]=f.loi.filter(e=>e.loai===l).length;if($("so-l"+i))$("so-l"+i).textContent=x.v["l"+i]});luu();const n=$("fb-"+p.id+"-"+k);if(n)n.innerHTML=fbHtml(f)}
   catch(e){t.textContent=LOI_SM[e?.code]||"Chưa soát được. Bạn bấm lại nút này.";b.disabled=false}},
- async copy(){const t=baoCao(),b=$("bao");try{await navigator.clipboard.writeText(t);b.textContent="Đã copy. Dán vào chat để được chấm."}catch{const n=$("ban");n.hidden=false;n.value=t;n.focus();n.select();b.textContent="Trình duyệt chặn copy tự động. Hãy chọn hết khung dưới và copy."}},
+ async copy(){const t=baoCao(),b=$("bao");try{await navigator.clipboard.writeText(t);b.textContent="Đã copy. Dán vào nơi bạn muốn gửi bài."}catch{const n=$("ban");n.hidden=false;n.value=t;n.focus();n.select();b.textContent="Trình duyệt chặn copy tự động. Hãy chọn hết khung dưới và copy."}},
  async nop(b){b.disabled=true;$("bao").textContent="Đang nộp…";try{await db.doc("submissions/"+BAI.id+"-"+Date.now()).set({lesson:BAI.id,ten:BAI.ten,luc:new Date().toISOString(),bai:baoCao()});X(cur()).nop=gio()+" ngày "+new Date().toLocaleDateString("vi-VN");luu();$("bao").textContent="Đã nộp lúc "+X(cur()).nop+"."}catch{$("bao").textContent="Chưa nộp được. Bài vẫn còn trong máy, hãy bấm Copy bài làm."}b.disabled=false}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)lam[b.dataset.a]?.(b)});
@@ -328,7 +329,7 @@ if(coHL){$("to").innerHTML=Object.entries(MAU).map(([m,c],i)=>`<button data-m="$
  $("to").addEventListener("pointerdown",e=>e.preventDefault());
  $("to").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!chonHL)return;const c=chonHL;S.hl=S.hl.filter(h=>!(h.p===c.p&&h.g===c.g&&h.v===c.v&&h.a<c.b&&h.b>c.a));if(b.dataset.m)S.hl.push({...c,m:b.dataset.m});getSelection().removeAllRanges();$("to").hidden=true;luu();toMau()})}
 
-veLai();setInterval(nhip,500);
+document.documentElement.classList.toggle("cl",!!window.claude?.use);veLai();setInterval(nhip,500);
 (async()=>{try{db=await window.claude?.use?.("db")??null}catch{}if(db&&$("bnop"))$("bnop").hidden=false})();
 (async()=>{try{sm=await window.claude?.use?.("sample")??null}catch{}if(sm)document.querySelectorAll("[data-claude]").forEach(b=>b.hidden=false)})();
 }
