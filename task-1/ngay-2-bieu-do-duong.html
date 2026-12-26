@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Task 1 ngày 2: Biểu đồ đường</title>
-<meta name="claude:search" content="Trang làm bài tập IELTS Writing Task 1 có đồng hồ đếm giờ. Người học đọc biểu đồ đường, lập khung, săn lỗi, viết thẻ dữ liệu, viết lặp rồi nộp hoặc copy bài làm. Giao diện vàng và xanh dương, menu ba gạch, tự lưu nháp. Tên gọi khác: phiếu bài tập Writing, worksheet tương tác, bài luyện viết bấm giờ.">
+<meta name="claude:search" content="Trang làm bài tập IELTS Writing Task 1 có đồng hồ đếm giờ. Người học viết bài mốc đầu, lập khung, săn lỗi, viết thẻ dữ liệu, viết lặp rồi nộp hoặc copy bài làm. Giao diện vàng và xanh dương, menu ba gạch, tự lưu nháp. Tên gọi khác: phiếu bài tập Writing, worksheet tương tác, bài luyện viết bấm giờ.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F8FF,#0b1830);--mat:light-dark(#fff,#13244a);--ink:light-dark(#0F2A5C,#eaf1ff);--phu:light-dark(#44597f,#b3c3e6);--vien:light-dark(#c9d8f2,#2c4377);--xanh:light-dark(#1E5BC6,#8db5ff);--nut:#1E5BC6;--vang:#FFC21A;--dam:#0F2A5C;--dung:light-dark(#176b3a,#7fdca4);--sai:light-dark(#b3261e,#ffaba3);--m1:light-dark(#257de0,#338ced);--m2:light-dark(#f47230,#e76624);--m3:light-dark(#00b894,#00a888);--m4:light-dark(#f2a600,#d28e05)}
@@ -155,11 +155,22 @@ const mem=(p,b)=>p.kieu==="khung"||p.kieu==="loi"||(p.kieu==="lap"&&b===1);
 let S={cur:P[0].id,hl:[],s:{}},luuDuoc=true;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.s)S=o}catch{luuDuoc=false}
 if(!P.some(p=>p.id===S.cur))S.cur=P[0].id;
+S.tg??={bd:null,p:{}};
 const X=p=>S.s[p.id]??={b:0,t0:null,g:[],v:{}};
 const cur=()=>P.find(p=>p.id===S.cur);
 const xong=p=>p.kieu==="nop"?!!X(p).nop:p.kieu==="the"?p.the.every((_,i)=>X(p).v["m"+i]):X(p).b>=buoc(p).length;
 const gio=()=>{const d=new Date;return String(d.getHours()).padStart(2,0)+":"+String(d.getMinutes()).padStart(2,0)};
 const luu=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));$("luc").textContent="Đã tự động lưu lúc "+gio()}catch{$("luc").textContent="Trình duyệt không cho lưu nháp"}};
+/* Thời gian làm thực tế, tách khỏi đồng hồ thi: chỉ tính khi trang đang mở và có thao tác trong 1 phút gần nhất, cộng dồn theo phần và theo ngày */
+const NGHI=6e4,so2=n=>String(n).padStart(2,0);let thaoTac=Date.now(),moc=thaoTac,dangXem=!document.hidden,lanLuu=0;
+const luuTham=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const tinhGio=()=>{const n=Date.now(),them=Math.min(n,thaoTac+NGHI)-moc;moc=n;const p=cur();if(!dangXem||!S.tg.bd||them<=0||p.kieu==="nop")return;
+ const d=new Date,k=d.getFullYear()+"-"+so2(d.getMonth()+1)+"-"+so2(d.getDate()),q=S.tg.p[p.id]??={};q[k]=(q[k]||0)+them;if(n-lanLuu>5e3){lanLuu=n;luuTham()}};
+const cong=a=>a.reduce((x,y)=>x+y,0),phanTg=q=>cong(Object.values(S.tg.p[q.id]||{}));
+const doc=ms=>{const s=Math.round(ms/1000);return s<60?s+" giây":Math.floor(s/60)+" phút"+(s%60?" "+s%60+" giây":"")};
+const luc=t=>{const d=new Date(t);return so2(d.getHours())+":"+so2(d.getMinutes())+" "+so2(d.getDate())+"/"+so2(d.getMonth()+1)+"/"+d.getFullYear()};
+const theoNgay=()=>{const r={};for(const q of Object.values(S.tg.p))for(const k in q)r[k]=(r[k]||0)+q[k];return Object.entries(r).sort().map(([k,v])=>[k.split("-").reverse().join("/"),v])};
+const tongTg=()=>cong(theoNgay().map(a=>a[1]));
 const dtu=t=>(t.match(/[A-Za-z0-9$£€%][\w$£€%,.'’–-]*/g)||[]).length;
 const dcau=t=>t.trim()?(t.trim().match(/[.!?](?=\s|$)/g)||[]).length+(/[.!?]["')]?$/.test(t.trim())?0:1):0;
 const soTrong=t=>(String(t).match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>+x.replace(/,/g,""));
@@ -179,10 +190,11 @@ const bieu=b=>{const so=n=>n.toLocaleString("en"),n=b.x.length;let h="";
   const c=b.day.length,bw=Math.min(38,(o*.76-2*(c-1))/c);
   h=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${b.ten||""}">${dong.join("")}${b.x.map((x,i)=>`<text x="${Xx(i)}" y="${H-10}" text-anchor="middle">${x}</text>`).join("")}${b.day.map((d,j)=>b.loai==="duong"
    ?`<path d="M${d.gt.map((v,i)=>Xx(i)+" "+Y(v)).join("L")}" fill="none" stroke="var(--m${j+1})" stroke-width="2.5" stroke-linejoin="round"/>${d.gt.map((v,i)=>ky(j,Xx(i),Y(v))).join("")}`
-   :d.gt.map((v,i)=>{const x=Xx(i)-(c*bw+2*(c-1))/2+j*(bw+2),y=Y(v),r=Math.min(4,H-B-y);return`<path d="M${x} ${H-B}V${y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${H-B}z" fill="var(--m${j+1})"/><text x="${x+bw/2}" y="${y-5}" text-anchor="middle">${so(v)}</text>`}).join("")).join("")}</svg>`}
+   :d.gt.map((v,i)=>{const x=Xx(i)-(c*bw+2*(c-1))/2+j*(bw+2),y=Y(v),r=Math.min(4,H-B-y);return`<path d="M${x} ${H-B}V${y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${H-B}z" fill="var(--m${j+1})"/><text x="${x+bw/2}" y="${y-5}" text-anchor="middle" stroke="var(--mat)" stroke-width="4" paint-order="stroke">${so(v)}</text>`}).join("")).join("")}</svg>`}
  return`<figure class="hinh">${b.ten||b.don?`<figcaption>${b.ten||""}${b.don&&b.loai!=="tron"?` (${b.don})`:""}</figcaption>`:""}${h}${chuGiai(b)}</figure>`};
 const deThi=p=>p.thi?`<div class="hl"><p>You should spend about ${p.task===2?40:20} minutes on this task.</p>${p.task===2?"<p>Write about the following topic:</p>":""}<p class="dethi">${p.de}</p>${p.task===2?"<p>Give reasons for your answer and include any relevant examples from your own knowledge or experience.</p>":""}<p>Write at least ${p.task===2?250:150} words.</p></div>`:`<p class="hl dethi">${p.de}</p>`;
-const de=p=>`<div class="de">${deThi(p)}${p.hinh?`<figure class="hinh">${p.hinh}</figure>`:""}${[].concat(p.bieudo||[]).map(bieu).join("")}${bang(p.bang)}</div>`;
+const de=p=>`<div class="de">${deThi(p)}${p.hinh?`<figure class="hinh">${p.hinh}</figure>`:""}${[].concat(p.bieudo||[]).map(bieu).join("")}${bang(p.bang)}${p.dan?danY(P.find(q=>q.id===p.dan)):""}</div>`;
+const danY=q=>`<div class="hl"><p><b>Dàn ý của bạn</b></p>${q.o.map(([k,t])=>`<p class="bai"><b>${t.split(":")[0]}:</b> ${esc((X(q).v[k]||"").trim())||"(trống)"}</p>`).join("")}</div>`;
 const o=(p,k,nhan,cls,khoa)=>`<label for="${p.id}-${k}">${nhan}</label><textarea id="${p.id}-${k}" data-k="${k}" class="${cls||""}" spellcheck="false" autocapitalize="off" autocorrect="off" ${khoa?"readonly":""}>${esc(X(p).v[k])}</textarea><div class="dem" data-dem="${k}"></div>`;
 const yeuCau=(p,yc=p.yc,dat=p.dat,b=X(p).b)=>{const m=buoc(p)[b];return`<section class="yc"><h2>Yêu cầu</h2><p>${m?`Thời gian: <b>${m} phút</b>${mem(p,b)?", quá giờ vẫn làm tiếp được":", hết giờ bài tự khóa"}.`:"Không bấm giờ."}${p.tu&&!mem(p,b)?` Độ dài: <b>${p.tu}</b>.`:""}</p><ol>${(yc||[]).map(l=>`<li>${l}</li>`).join("")}</ol>${dat?`<p><b>Đạt khi</b> ${dat}</p>`:""}</section>`};
 const YC_SUA=["<b>Tự tìm lỗi trước:</b> đọc lại vòng 1, ghi từng lỗi vào ô theo dạng cụm sai → cụm đúng.","<b>Đối chiếu:</b> <span class=co-cl>bấm Nhờ Claude soát lỗi</span><span class=ko-cl>mở bài tham khảo ngay dưới vòng 1</span> và xem lỗi nào bạn bỏ sót.","<b>Viết lại</b> những cụm còn sai cho đúng.<span class=co-cl> Bài tham khảo để dành đến sau vòng 2.</span>"];
@@ -191,7 +203,7 @@ const cho=(p,yc,dat)=>`<div class="cho"><strong>${buoc(p)[X(p).b]}:00</strong>${
 const het=(t="Nộp phần này")=>`<div class="hang"><button class="nut" data-a="het">${t}</button></div>`;
 const mau=(t,h="Bài tham khảo")=>t?`<div class="mau hl"><p><b>${h}</b></p>${t.startsWith("<")?t:`<p>${t}</p>`}</div>`:"";
 const tuCham=(k,v)=>`<span class="chon">${[["1","Đạt"],["0","Chưa đạt"]].map(([a,t])=>`<button data-a="cham" data-k="${k}" data-v="${a}" aria-pressed="${v===a}">${t}</button>`).join("")}</span>`;
-const chuan=t=>(t||"").replace(/[’‘]/g,"'").replace(/\s+/g," ").trim().replace(/\.$/,"");
+const chuan=t=>(t||"").replace(/[’‘]/g,"'").replace(/[–—]/g,"-").replace(/\s+/g," ").trim().replace(/\.$/,"");
 const ketCau=(p,i)=>{const q=p.cau[i],v=X(p).v,a=chuan(v["c"+i]??q.c),nguyen=a===chuan(q.c);
  if(q.dung)return v["d"+i]&&nguyen?"1":"0";
  if(v["d"+i]||nguyen)return"0";
@@ -236,7 +248,7 @@ const ve={
   return`${k?"":yeuCau(p)}<div class="doi">${de(p)}<div>${o(p,"ov","Overview (1–2 câu tiếng Anh, không số liệu)","",k)}<h2>Chia nhóm</h2><div class="nhom">${p.muc.map((m,i)=>`<span>${m}</span><span class="chon">${["1","2"].map(n=>`<button data-a="nhom" data-k="n${i}" data-v="${n}" aria-pressed="${x.v["n"+i]===n}" ${k?"disabled":""}>Nhóm ${n}</button>`).join("")}</span>`).join("")}</div>${o(p,"l1","Vì sao nhóm 1 đứng chung","",k)}${o(p,"l2","Vì sao nhóm 2 đứng chung","",k)}${k?mau(p.mau,"Gợi ý"):het("Xem gợi ý")}</div></div>`},
  loi(p){const x=X(p),k=x.b>=1;if(!k&&!x.t0)return cho(p);
   const n=p.cau.filter((_,i)=>ketCau(p,i)==="1").length;
-  return`${k?`<h2>Đúng ${n}/${p.cau.length} câu</h2>`:yeuCau(p)}<div class="doi">${de(p)}<ol class="ds" style="margin:0">${p.cau.map((q,i)=>{const r=k&&ketCau(p,i),v=x.v["c"+i]??q.c;return`<li class="o"><label for="loi-c${i}">Câu ${i+1}</label><textarea id="loi-c${i}" data-k="c${i}" rows="2" spellcheck="false" ${k?"readonly":""}>${esc(v)}</textarea>${k?`<div class="hang">${q.mo&&r!=="0"||r==="?"||x.v["t"+i]?`<span>So với đáp án:</span>${tuCham("t"+i,x.v["t"+i])}`:`<span class="${r==="1"?"ok":"ko"}">${r==="1"?"✓ Đúng":"✗ Chưa đúng"}</span>`}</div><div class="mau hl"><p><b>${q.d[0]}</b></p><p>${q.y}</p></div>`:`<label class="tick"><input type="checkbox" id="loi-d${i}" data-k="d${i}" ${x.v["d"+i]?"checked":""}>Câu này đúng</label>`}</li>`}).join("")}</ol></div>${k?"":het("Đối chiếu đáp án")}`},
+  return`${k?`<h2>Đúng ${n}/${p.cau.length} câu</h2>`:yeuCau(p)}<div class="doi">${de(p)}<ol class="ds" style="margin:0">${p.cau.map((q,i)=>{const r=k&&ketCau(p,i),v=x.v["c"+i]??q.c;return`<li class="o">${q.g?`<p class="hl">${q.g}</p>`:""}<label for="loi-c${i}">Câu ${i+1}</label><textarea id="loi-c${i}" data-k="c${i}" rows="2" spellcheck="false" ${k?"readonly":""}>${esc(v)}</textarea>${k?`<div class="hang">${q.mo&&r!=="0"||r==="?"||x.v["t"+i]?`<span>So với đáp án:</span>${tuCham("t"+i,x.v["t"+i])}`:`<span class="${r==="1"?"ok":"ko"}">${r==="1"?"✓ Đúng":"✗ Chưa đúng"}</span>`}</div><div class="mau hl"><p><b>${q.d[0]}</b></p><p>${q.y}</p></div>`:`<label class="tick"><input type="checkbox" id="loi-d${i}" data-k="d${i}" ${x.v["d"+i]?"checked":""}>Câu này đúng</label>`}</li>`}).join("")}</ol></div>${k?"":het("Đối chiếu đáp án")}`},
  the(p){const x=X(p);return`${yeuCau(p)}<ol class="ds">${p.the.map((t,i)=>{const k=x.v["m"+i];return`<li class="o"><p class="hl">${t.d}, <b>${t.k}</b></p>${o(p,"c"+i,"Câu của bạn","",k)}${k?`${mau(t.m)}<div class="hang"><span>Câu của bạn giữ được điểm in đậm và sạch lỗi?</span>${tuCham("t"+i,x.v["t"+i])}</div>`:`<div class="hang"><button class="nut" data-a="mothe" data-k="${i}">Đối chiếu</button></div>`}</li>`}).join("")}</ol>${xong(p)?soatO(p,"the"):""}`},
  lap(p){const x=X(p),v=x.v,nhan=["Vòng 1, "+p.tu,"Sửa lỗi vòng 1","Vòng 2, "+p.tu],yc=[p.yc,YC_SUA,YC_V2],dat=[p.dat,"","đoạn vòng 2 không còn lỗi đã sửa và vẫn đủ ý."];
   if(x.b<3&&!x.t0)return`<h2>${nhan[x.b]}</h2>${cho(p,yc[x.b],dat[x.b])}`;
@@ -244,13 +256,13 @@ const ve={
   const so=`<h2>Số lỗi vòng 1</h2><div class="lo">${BAI.loi.map((l,i)=>`<div><span>${l}</span><button data-a="bot" data-k="l${i}" aria-label="Bớt ${l}">−</button><b id="so-l${i}">${v["l"+i]||0}</b><button data-a="them" data-k="l${i}" aria-label="Thêm ${l}">+</button></div>`).join("")}</div>`;
   if(x.b===1)return`${yeuCau(p,YC_SUA,"")}<div class="doi"><div class="o"><h2 style="margin-top:0">Vòng 1</h2><p class="bai hl">${esc(v.v1)||"Chưa viết gì."}</p>${soatO(p,"v1")}<details><summary><span class="co-cl">Không dùng được Claude? </span>Mở bài tham khảo</summary>${mau(p.mau)}</details></div><div>${o(p,"sua","Cụm sai → cụm đúng","dai")}${so}${het("Sửa xong")}</div></div>`;
   return`<div class="doi">${[["Vòng 1",v.v1],["Vòng 2",v.v2]].map(([t,b])=>`<div class="o"><h2 style="margin-top:0">${t}</h2><p class="dem">${dtu(b||"")} từ, ${dcau(b||"")} câu</p><p class="bai hl">${esc(b)||"Chưa viết gì."}</p>${soatO(p,t==="Vòng 1"?"v1":"v2")}</div>`).join("")}</div>${mau(p.mau)}${v.sua?`<div class="o"><h2 style="margin-top:0">Cụm đã sửa</h2><p class="bai hl">${esc(v.sua)}</p></div>`:""}`},
- nop(p){const h=P.filter(q=>q!==p),x=X(p);return`<div class="o"><div class="scroll"><table><thead><tr><th>Phần</th><th>Kết quả</th><th>Phút</th></tr></thead><tbody>${h.map(q=>`<tr><td>${q.ten}</td><td>${tom(q)}</td><td>${phut(q)}</td></tr>`).join("")}</tbody></table></div></div><p class="co-cl" style="margin-top:16px">Nộp được bất cứ lúc nào, kể cả khi chưa làm hết các phần. Sau khi nộp, mở chat và nhắn: <b>chấm bài ${BAI.ten}</b>.</p><p class="ko-cl" style="margin-top:16px">Bấm Copy bài làm rồi gửi cho giáo viên, hoặc dán vào Claude để được chấm. Bài chỉ lưu trong trình duyệt này.</p><div class="hang"><button class="nut" data-a="nop" id="bnop" hidden>Nộp bài</button><button class="nut nhe" data-a="copy">Copy bài làm</button></div><p id="bao" role="status">${x.nop?"Đã nộp lúc "+esc(x.nop)+".":""}</p><textarea id="ban" class="dai" readonly hidden aria-label="Bài làm để copy"></textarea>`}
+ nop(p){const h=P.filter(q=>q!==p),x=X(p);return`<p>Thời gian làm thực tế: <b>${doc(tongTg())}</b>${S.tg.bd?`, bắt đầu lúc ${luc(S.tg.bd)}`:""}. Nghỉ quá 1 phút hoặc chuyển sang tab khác thì không tính.</p><div class="o"><div class="scroll"><table><thead><tr><th>Phần</th><th>Kết quả</th><th>Đồng hồ</th><th>Làm thực tế</th></tr></thead><tbody>${h.map(q=>`<tr><td>${q.ten}</td><td>${tom(q)}</td><td>${phut(q)}</td><td>${doc(phanTg(q))}</td></tr>`).join("")}</tbody></table></div></div><p class="co-cl" style="margin-top:16px">Nộp được bất cứ lúc nào, kể cả khi chưa làm hết các phần. Sau khi nộp, mở chat và nhắn: <b>chấm bài ${BAI.ten}</b>.</p><p class="ko-cl" style="margin-top:16px">Bấm Copy bài làm rồi gửi cho giáo viên, hoặc dán vào Claude để được chấm. Bài chỉ lưu trong trình duyệt này.</p><div class="hang"><button class="nut" data-a="nop" id="bnop" hidden>Nộp bài</button><button class="nut nhe" data-a="copy">Copy bài làm</button></div><p id="bao" role="status">${x.nop?"Đã nộp lúc "+esc(x.nop)+".":""}</p><textarea id="ban" class="dai" readonly hidden aria-label="Bài làm để copy"></textarea>`}
 };
 const phut=q=>{const g=X(q).g.filter(n=>n!=null);return g.length?g.map(n=>Math.floor(n/60)+":"+String(n%60).padStart(2,0)).join(" + "):"–"};
 const viet=t=>t?dtu(t)+" từ, "+dcau(t)+" câu":"–";
 const tom=q=>{const v=X(q).v;if(!xong(q)&&!Object.keys(v).length)return"Chưa làm";
  return q.kieu==="viet"?viet(v.bai):q.kieu==="khung"?(q.o?"Đã lập dàn ý":v.ov?"Có overview":"Chưa có overview"):q.kieu==="loi"?(xong(q)?q.cau.filter((_,i)=>ketCau(q,i)==="1").length+"/"+q.cau.length+" câu đúng":"Đang làm"):q.kieu==="the"?q.the.filter((_,i)=>v["t"+i]==="1").length+"/"+q.the.length+" thẻ đạt":viet(v.v1)+" → "+viet(v.v2)};
-const baoCao=()=>[`BÀI LÀM: ${BAI.ten} (${BAI.id})`,...P.filter(q=>q.kieu!=="nop").map(q=>{const v=X(q).v,r=[`\n## ${q.ten} | thời gian: ${phut(q)} | ${tom(q)}`];
+const baoCao=()=>[`BÀI LÀM: ${BAI.ten} (${BAI.id})`,`Thời gian làm thực tế: ${doc(tongTg())} | Bắt đầu: ${S.tg.bd?luc(S.tg.bd):"–"} | Nộp: ${luc(Date.now())}`,`Theo ngày: ${theoNgay().map(([k,v])=>k+": "+doc(v)).join("; ")||"–"}`,...P.filter(q=>q.kieu!=="nop").map(q=>{const v=X(q).v,r=[`\n## ${q.ten} | đồng hồ: ${phut(q)} | làm thực tế: ${doc(phanTg(q))} | ${tom(q)}`];
  if(q.kieu==="viet")r.push(v.bai||"(trống)");
  if(q.kieu==="khung"&&!q.o)r.push("Overview: "+(v.ov||"(trống)"),...["1","2"].map(n=>`Nhóm ${n}: ${q.muc.filter((_,i)=>v["n"+i]===n).join(", ")||"(trống)"} | Lý do: ${v["l"+n]||"(trống)"}`));
  if(q.kieu==="loi")q.cau.forEach((c,i)=>r.push(`${i+1}. [${{1:"đúng",0:"chưa đúng","?":"chưa tự chấm"}[xong(q)?ketCau(q,i):"?"]}] ${v["d"+i]?"(đánh dấu câu đúng) ":""}${v["c"+i]??c.c}`));
@@ -260,7 +272,7 @@ const baoCao=()=>[`BÀI LÀM: ${BAI.ten} (${BAI.id})`,...P.filter(q=>q.kieu!=="n
  if(q.kieu==="lap")r.push("Vòng 1: "+(v.v1||"(trống)"),"Cụm đã sửa: "+(v.sua||"(trống)"),"Lỗi tự đếm: "+(demLoi(q).map(a=>a.join(" ")).join(", ")||"(chưa đếm)"),"Vòng 2: "+(v.v2||"(trống)"));
  return r.join("\n")})].join("\n");
 
-const dem=()=>{const p=cur(),x=X(p);document.querySelectorAll("[data-dem]").forEach(d=>{const k=d.dataset.dem,t=x.v[k]||"";
+const dem=()=>{const p=cur(),x=X(p);document.querySelectorAll("main .ds textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"});document.querySelectorAll("[data-dem]").forEach(d=>{const k=d.dataset.dem,t=x.v[k]||"";
   if(["l1","l2","sua"].includes(k)||p.o)return;
   const ok=p.kieu==="the"?hopLe(soTrong(p.the[k.slice(1)].d)).add(2010):soCua(p),la=ok&&t&&!(p.thi&&!xong(p))?soLa(t,ok):[];
   d.innerHTML=`${dtu(t)} từ${p.thi&&!xong(p)?"":`, ${dcau(t)} câu`}${la.length?` <span class="canh">Số không có trong đề, hãy kiểm lại: ${la.map(n=>n.toLocaleString("en")).join(", ")}</span>`:""}`})};
@@ -279,8 +291,8 @@ const nhip=()=>{let doi=false;for(const p of P){const x=X(p);if(x.t0&&!mem(p,x.b
 const hoi=(t,f)=>{$("hoic").textContent=t;$("hoid").onclick=()=>{$("hoi").close();f()};$("hoi").showModal()};
 
 const lam={
- di(b){S.cur=b.dataset.k;dongMenu();luu();veLai();scrollTo(0,0)},
- bd(){X(cur()).t0=Date.now();luu();veLai();scrollTo(0,0);document.querySelector("main textarea:not([readonly])")?.focus({preventScroll:true})},
+ di(b){tinhGio();S.cur=b.dataset.k;dongMenu();luu();veLai();scrollTo(0,0)},
+ bd(){S.tg.bd??=Date.now();X(cur()).t0=Date.now();luu();veLai();scrollTo(0,0);document.querySelector("main textarea:not([readonly])")?.focus({preventScroll:true})},
  het(){ket(cur());veLai();scrollTo(0,0)},
  nhom(b){X(cur()).v[b.dataset.k]=b.dataset.v;b.parentNode.querySelectorAll("button").forEach(c=>c.setAttribute("aria-pressed",c===b));luu()},
  cham(b){X(cur()).v[b.dataset.k]=b.dataset.v;luu();const y=scrollY;veLai();scrollTo(0,y)},
@@ -293,14 +305,16 @@ const lam={
    x.v["fb_"+k]=f;if(k==="v1")BAI.loi.forEach((l,i)=>{x.v["l"+i]=f.loi.filter(e=>e.loai===l).length;if($("so-l"+i))$("so-l"+i).textContent=x.v["l"+i]});luu();const n=$("fb-"+p.id+"-"+k);if(n)n.innerHTML=fbHtml(f)}
   catch(e){t.textContent=LOI_SM[e?.code]||"Chưa soát được. Bạn bấm lại nút này.";b.disabled=false}},
  async copy(){const t=baoCao(),b=$("bao");try{await navigator.clipboard.writeText(t);b.textContent="Đã copy. Dán vào nơi bạn muốn gửi bài."}catch{const n=$("ban");n.hidden=false;n.value=t;n.focus();n.select();b.textContent="Trình duyệt chặn copy tự động. Hãy chọn hết khung dưới và copy."}},
- async nop(b){b.disabled=true;$("bao").textContent="Đang nộp…";try{await db.doc("submissions/"+BAI.id+"-"+Date.now()).set({lesson:BAI.id,ten:BAI.ten,luc:new Date().toISOString(),bai:baoCao()});X(cur()).nop=gio()+" ngày "+new Date().toLocaleDateString("vi-VN");luu();$("bao").textContent="Đã nộp lúc "+X(cur()).nop+"."}catch{$("bao").textContent="Chưa nộp được. Bài vẫn còn trong máy, hãy bấm Copy bài làm."}b.disabled=false}
+ async nop(b){b.disabled=true;$("bao").textContent="Đang nộp…";try{await db.doc("submissions/"+BAI.id+"-"+Date.now()).set({lesson:BAI.id,ten:BAI.ten,luc:new Date().toISOString(),giay:Math.round(tongTg()/1000),bai:baoCao()});X(cur()).nop=gio()+" ngày "+new Date().toLocaleDateString("vi-VN");luu();$("bao").textContent="Đã nộp lúc "+X(cur()).nop+"."}catch{$("bao").textContent="Chưa nộp được. Bài vẫn còn trong máy, hãy bấm Copy bài làm."}b.disabled=false}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)lam[b.dataset.a]?.(b)});
 $("mo").onclick=()=>{const m=$("menu").hidden;$("menu").hidden=$("nen").hidden=!m;$("mo").setAttribute("aria-expanded",m)};
 $("nen").onclick=dongMenu;$("hoih").onclick=()=>$("hoi").close();
 addEventListener("keydown",e=>{if(e.key==="Escape"){dongMenu();$("to").hidden=true}});
-let hen;$("main").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;X(cur()).v[k]=e.target.type==="checkbox"?+e.target.checked:e.target.value;dem();clearTimeout(hen);hen=setTimeout(luu,250)});
-addEventListener("pagehide",()=>{clearTimeout(hen);luu()});
+let hen;$("main").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;S.tg.bd??=Date.now();X(cur()).v[k]=e.target.type==="checkbox"?+e.target.checked:e.target.value;dem();clearTimeout(hen);hen=setTimeout(luu,250)});
+addEventListener("pagehide",()=>{clearTimeout(hen);tinhGio();luu()});
+for(const e of["keydown","input","pointerdown","pointermove","touchstart","wheel","scroll"])addEventListener(e,()=>{thaoTac=Date.now()},{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){tinhGio();dangXem=false;luuTham()}else{moc=thaoTac=Date.now();dangXem=true}});
 
 /* Highlight 3 màu: bôi đen chữ trong đề, bảng, bài mẫu */
 const MAU={hv:"#ffe066",hx:"#a8e6b4",hh:"#ffb8d2"},coHL=!!(window.CSS&&CSS.highlights&&window.Highlight);let chonHL=null;
@@ -317,7 +331,7 @@ if(coHL){$("to").innerHTML=Object.entries(MAU).map(([m,c],i)=>`<button data-m="$
  $("to").addEventListener("pointerdown",e=>e.preventDefault());
  $("to").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!chonHL)return;const c=chonHL;S.hl=S.hl.filter(h=>!(h.p===c.p&&h.g===c.g&&h.v===c.v&&h.a<c.b&&h.b>c.a));if(b.dataset.m)S.hl.push({...c,m:b.dataset.m});getSelection().removeAllRanges();$("to").hidden=true;luu();toMau()})}
 
-document.documentElement.classList.toggle("cl",!!window.claude?.use);veLai();setInterval(nhip,500);
+document.documentElement.classList.toggle("cl",!!window.claude?.use);veLai();setInterval(()=>{tinhGio();nhip()},500);
 (async()=>{try{db=await window.claude?.use?.("db")??null}catch{}if(db&&$("bnop"))$("bnop").hidden=false})();
 (async()=>{try{sm=await window.claude?.use?.("sample")??null}catch{}if(sm)document.querySelectorAll("[data-claude]").forEach(b=>b.hidden=false)})();
 }

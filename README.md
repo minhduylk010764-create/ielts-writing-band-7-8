@@ -6,6 +6,7 @@ Mỗi buổi là một trang HTML riêng, có yêu cầu đề, đồng hồ và
 | --- | --- | --- |
 | Ngày 1 | Đề mốc đầu và bảng số liệu | [task-1/ngay-1-bang.html](task-1/ngay-1-bang.html) |
 | Ngày 2 | Biểu đồ đường | [task-1/ngay-2-bieu-do-duong.html](task-1/ngay-2-bieu-do-duong.html) |
+| Ngày 3 | Biểu đồ cột và Task 2 Opinion | [task-1-2/ngay-3-cot-opinion.html](task-1-2/ngay-3-cot-opinion.html) |
 
 ## Cách làm bài
 

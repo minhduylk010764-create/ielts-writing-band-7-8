@@ -37,7 +37,7 @@ async def main():
         await pg.evaluate("LOI_CODE='rate_limited'"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); assert "quá lượt" in await pg.inner_text(f"#fb-{k}-v1")
         await pg.evaluate("LOI_CODE=''"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); f=await pg.inner_text(f"#fb-{k}-v1"); assert "bịa" not in f and "1 chỗ" in f and await pg.evaluate(f"document.querySelectorAll('#fb-{k}-v1 img').length")==0
         await pg.fill(f"#{k}-sua","fees was → fees were"); await anh(k+"-1"); await pg.click("[data-a=het]"); assert "fees was" not in await main_(); await pg.click("main [data-a=bd]"); await pg.fill(f"#{k}-v2","The fees were lower."); await pg.click("[data-a=het]"); await anh(k+"-2")
-    await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); await anh("nop"); print(bai[:1500])
+    await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); assert "Thời gian làm thực tế: " in bai and "Bắt đầu: –" not in bai; await anh("nop"); print(bai[:1500])
     open(RA+"/lenh.txt","w").write(await pg.evaluate("HOI.at(-1)||''"))
     for w in (360,820):
       m=await (await b.new_context(viewport={"width":w,"height":740},color_scheme="dark")).new_page(); await m.goto("file://"+F)
