@@ -1,0 +1,50 @@
+"""Kiểm thử trang bài tập Writing: python3 kiem-thu.py <file.html>. Chạy được cho mọi buổi có các phần khung, loi, the, lap, viet, nop."""
+import asyncio, json, os, sys
+from playwright.async_api import async_playwright
+F=os.path.abspath(sys.argv[1]); RA=sys.argv[2] if len(sys.argv)>2 else "/tmp/anh-kiem-thu"; os.makedirs(RA,exist_ok=True)
+STUB="""window.G=[];window.HOI=[];window.claude={use:async n=>n==='db'?{doc:p=>({set:async d=>{G.push([p,d])}})}:n==='sample'?{json:async t=>{HOI.push(t);if(window.LOI_CODE)throw{code:LOI_CODE};
+ return {loi:[{sai:"fees was",sua:"fees were",loai:"Hòa hợp chủ vị",vi:"<img src=x onerror=alert(1)> số nhiều"},{sai:"không có trong bài",sua:"x",loai:"Khác",vi:"bịa"}],y:"Nên nêu điểm chung ở câu đầu."}}}:null}"""
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
+    pg=await (await b.new_context(viewport={"width":1280,"height":860})).new_page(); er=[]
+    pg.on("pageerror",lambda e:er.append(str(e))); pg.on("console",lambda m:er.append(m.text) if m.type=="error" and "fonts.g" not in m.text and "ERR_" not in m.text else None)
+    await pg.add_init_script(STUB); await pg.clock.install(); await pg.goto("file://"+F)
+    P=await pg.evaluate("BAI.phan.map(p=>({id:p.id,kieu:p.kieu,ten:p.ten,o:p.o,phut:[].concat(p.phut||0),yc0:p.yc&&p.yc[0].replace(/<[^>]+>/g,''),cau:p.cau,the:p.the&&p.the.length}))")
+    anh=lambda k:pg.screenshot(path=f"{RA}/{k}.png",full_page=True)
+    main_=lambda:pg.inner_text("main")
+    async def di(k): await pg.click("#mo"); await pg.click(f"nav [data-k={k}]")
+    for q in P:
+      k=q["id"]; K=q["kieu"]; await di(k)
+      if K!="nop": t=await main_(); assert "Yêu cầu" in t and q["yc0"][:25] in t and "Đạt khi" in t,(k,"thiếu yêu cầu trước khi làm")
+      if K in("khung","loi","lap","viet"):
+        await anh(k+"-0"); await pg.click("main [data-a=bd]"); t=await main_(); assert "Yêu cầu" in t and q["yc0"][:25] in t,(k,"thiếu yêu cầu lúc làm")
+      if K=="viet":
+        await pg.fill(f"#{k}-bai","The fees was lower."); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]"); await anh(k+"-1")
+      if K=="khung":
+        o="#"+k+"-"+(q["o"][0][0] if q["o"] else "ov"); await pg.fill(o,"Overall x."); await pg.clock.run_for(400); await pg.reload(); assert await pg.input_value(o)=="Overall x."
+        await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.clock.run_for(600); assert await pg.is_editable(o) and (await pg.inner_text("#gio")).startswith("+"); await anh(k+"-1"); await pg.click("[data-a=het]"); await anh(k+"-2")
+      if K=="loi":
+        for i,c in enumerate(q["cau"]):
+          if c.get("dung"): await pg.check(f"#{k}-d{i}")
+          else: await pg.fill(f"#{k}-c{i}",c["d"][0])
+        await anh(k+"-1"); await pg.click("[data-a=het]"); t=await pg.inner_text("main h2"); print(k,t); assert t==f"Đúng {len(q['cau'])}/{len(q['cau'])} câu"; await anh(k+"-2")
+      if K=="the":
+        for i in range(q["the"]): await pg.fill(f"#{k}-c{i}","The fees was high."); await pg.click(f'[data-a=mothe][data-k="{i}"]')
+        await pg.click("[data-a=soat]"); await pg.clock.run_for(100); assert "1 chỗ cần sửa" in await pg.inner_text(f"#fb-{k}-the"); await anh(k+"-2")
+      if K=="lap":
+        await pg.fill(f"#{k}-v1","The fees was lower."); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector("main [data-a=bd]"); await pg.click("main [data-a=bd]")
+        await pg.evaluate("LOI_CODE='rate_limited'"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); assert "quá lượt" in await pg.inner_text(f"#fb-{k}-v1")
+        await pg.evaluate("LOI_CODE=''"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); f=await pg.inner_text(f"#fb-{k}-v1"); assert "bịa" not in f and "1 chỗ" in f and await pg.evaluate(f"document.querySelectorAll('#fb-{k}-v1 img').length")==0
+        await pg.fill(f"#{k}-sua","fees was → fees were"); await anh(k+"-1"); await pg.click("[data-a=het]"); assert "fees was" not in await main_(); await pg.click("main [data-a=bd]"); await pg.fill(f"#{k}-v2","The fees were lower."); await pg.click("[data-a=het]"); await anh(k+"-2")
+    await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); await anh("nop"); print(bai[:1500])
+    open(RA+"/lenh.txt","w").write(await pg.evaluate("HOI.at(-1)||''"))
+    for w in (360,820):
+      m=await (await b.new_context(viewport={"width":w,"height":740},color_scheme="dark")).new_page(); await m.goto("file://"+F)
+      for q in P:
+        await m.click("#mo"); await m.click(f"nav [data-k={q['id']}]")
+        if await m.query_selector("main [data-a=bd]"): await m.click("main [data-a=bd]")
+        s=await m.evaluate("document.documentElement.scrollWidth"); assert s==w,(q["id"],s)
+        await m.screenshot(path=f"{RA}/{w}-{q['id']}.png",full_page=True)
+    print("LỖI:",er); assert not er; await b.close()
+asyncio.run(main())
