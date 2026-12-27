@@ -228,7 +228,7 @@ let sm=null;
 const baiSoat=(p,k)=>k==="the"?p.the.map((t,i)=>`Card ${i+1} (${t.d}; must make clear: ${t.k}): ${X(p).v["c"+i]||""}`).join("\n"):X(p).v[k]||"";
 const fbHtml=f=>`<div class="mau"><p><b>${f.loi.length?f.loi.length+" chỗ cần sửa":"Không thấy lỗi nào"}</b></p>${f.loi.length?`<ul>${f.loi.map(l=>`<li><s>${esc(l.sai)}</s> → <b>${esc(l.sua)}</b><br>${esc(l.loai)}: ${esc(l.vi)}</li>`).join("")}</ul>`:""}${f.y?`<p><b>Nội dung và liên kết:</b> ${esc(f.y)}</p>`:""}<p class="dem">Claude có thể soát sót hoặc nhầm. Chỗ nào thấy vô lý, hãy hỏi lại khi nộp bài.</p></div>`;
 const soatO=(p,k)=>{const f=X(p).v["fb_"+k];return`<div class="fb" id="fb-${p.id}-${k}">${f?fbHtml(f):baiSoat(p,k).trim()?`<button class="nut" data-a="soat" data-k="${k}" data-claude ${sm?"":"hidden"}>Nhờ Claude soát lỗi</button><p class="dem" role="status"></p>`:""}</div>`};
-const deBai=p=>`${p.de||""}\nDATA: ${JSON.stringify({table:p.bang,chart:p.bieudo})}`;
+const deBai=p=>`${p.de||""}\nDATA: ${JSON.stringify({table:p.bang,chart:p.bieudo,figure:p.mota})}`;
 const lenhSoat=(p,k)=>`You are an experienced IELTS Writing teacher correcting a band 7 learner who is aiming for band 8. Find genuine errors only.
 
 TASK SHOWN TO THE LEARNER:
