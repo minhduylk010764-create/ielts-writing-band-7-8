@@ -216,8 +216,8 @@ const de=p=>`<div class="de">${deThi(p)}${p.hinh?`<figure class="hinh">${p.hinh}
 const danY=q=>`<div class="hl"><p><b>Dàn ý của bạn</b></p>${q.o.map(([k,t])=>`<p class="bai"><b>${t.split(":")[0]}:</b> ${esc((X(q).v[k]||"").trim())||"(trống)"}</p>`).join("")}</div>`;
 const o=(p,k,nhan,cls,khoa)=>`<label for="${p.id}-${k}">${nhan}</label><textarea id="${p.id}-${k}" data-k="${k}" class="${cls||""}" spellcheck="false" autocapitalize="off" autocorrect="off" ${khoa?"readonly":""}>${esc(X(p).v[k])}</textarea><div class="dem" data-dem="${k}"></div>`;
 const yeuCau=(p,yc=p.yc,dat=p.dat,b=X(p).b)=>{const m=buoc(p)[b];return`<section class="yc"><h2>Yêu cầu</h2><p>${m?`Thời gian: <b>${m} phút</b>${mem(p,b)?", quá giờ vẫn làm tiếp được":", hết giờ bài tự khóa"}.`:"Không bấm giờ."}${p.tu&&!mem(p,b)?` Độ dài: <b>${p.tu}</b>.`:""}</p><ol>${(yc||[]).map(l=>`<li>${l}</li>`).join("")}</ol>${dat?`<p><b>Đạt khi</b> ${dat}</p>`:""}</section>`};
-const YC_SUA=["<b>Tự tìm lỗi trước:</b> đọc lại vòng 1, ghi từng lỗi vào ô theo dạng cụm sai → cụm đúng.","<b>Đối chiếu:</b> <span class=co-cl>bấm Nhờ Claude soát lỗi</span><span class=ko-cl>mở bài tham khảo ngay dưới vòng 1</span> và xem lỗi nào bạn bỏ sót.","<b>Viết lại</b> những cụm còn sai cho đúng.<span class=co-cl> Bài tham khảo để dành đến sau vòng 2.</span>"];
-const YC_V2=["Viết lại đúng đoạn đó từ giấy trắng. Bài cũ và danh sách lỗi đã được ẩn.","Dùng những cụm bạn vừa sửa, không cần giống từng chữ bài cũ."];
+const YC_SUA=["<b>Tự tìm lỗi trước:</b> đọc lại vòng 1, ghi <b>ít nhất ba cụm</b> vào ô theo dạng cụm sai → cụm đúng. Không thấy đủ ba lỗi thì ghi cụm muốn viết gọn hơn.","<b>Đối chiếu:</b> <span class=co-cl>bấm Nhờ Claude soát lỗi</span><span class=ko-cl>mở bài tham khảo ngay dưới vòng 1</span> và xem lỗi nào bạn bỏ sót.","<b>Viết lại</b> những cụm còn sai cho đúng.<span class=co-cl> Bài tham khảo để dành đến sau vòng 2.</span>"];
+const YC_V2=["Viết lại đúng đoạn đó từ giấy trắng. Bài cũ và danh sách lỗi đã được ẩn.","Dùng những cụm bạn vừa sửa, không cần giống từng chữ bài cũ.","Giữ đúng độ dài. Vượt số từ thì bỏ bớt ý phụ, đừng viết nhanh hơn."];
 const cho=(p,yc,dat)=>`<div class="cho"><strong>${buoc(p)[X(p).b]}:00</strong>${yeuCau(p,yc,dat)}${p.kieu==="viet"?"<p>Đề hiện ra khi bạn bấm Bắt đầu.</p>":""}<button class="nut" data-a="bd">Bắt đầu</button></div>${p.kieu==="viet"||mem(p,X(p).b)&&p.kieu==="lap"?"":`<h2>Đề bài</h2>${de(p)}`}`;
 const het=(t="Nộp phần này")=>`<div class="hang"><button class="nut" data-a="het">${t}</button></div>`;
 const mau=(t,h="Bài tham khảo")=>t?`<div class="mau hl"><p><b>${h}</b></p>${t.startsWith("<")?t:`<p>${t}</p>`}</div>`:"";
@@ -225,7 +225,7 @@ const tuCham=(k,v)=>`<span class="chon">${[["1","Đạt"],["0","Chưa đạt"]].
 const chuan=t=>(t||"").replace(/[’‘]/g,"'").replace(/[–—]/g,"-").replace(/\s+/g," ").trim().replace(/\.$/,"");
 const ketCau=(p,i)=>{const q=p.cau[i],v=X(p).v,a=chuan(v["c"+i]??q.c),nguyen=a===chuan(q.c);
  if(q.dung)return v["d"+i]&&nguyen?"1":"0";
- if(v["d"+i]||nguyen)return"0";
+ if(nguyen)return"0";
  if(q.d.some(d=>chuan(d)===a))return"1";
  return v["t"+i]??"?"};
 const demLoi=p=>{const v=X(p).v;return BAI.loi.map((l,i)=>[l,v["l"+i]||0]).filter(a=>a[1])};
@@ -235,7 +235,7 @@ let sm=null;
 const baiSoat=(p,k)=>k==="the"?p.the.map((t,i)=>`Card ${i+1} (${t.d}; must make clear: ${t.k}): ${X(p).v["c"+i]||""}`).join("\n"):X(p).v[k]||"";
 const fbHtml=f=>`<div class="mau"><p><b>${f.loi.length?f.loi.length+" chỗ cần sửa":"Không thấy lỗi nào"}</b></p>${f.loi.length?`<ul>${f.loi.map(l=>`<li><s>${esc(l.sai)}</s> → <b>${esc(l.sua)}</b><br>${esc(l.loai)}: ${esc(l.vi)}</li>`).join("")}</ul>`:""}${f.y?`<p><b>Nội dung và liên kết:</b> ${esc(f.y)}</p>`:""}<p class="dem">Claude có thể soát sót hoặc nhầm. Chỗ nào thấy vô lý, hãy hỏi lại khi nộp bài.</p></div>`;
 const soatO=(p,k)=>{const f=X(p).v["fb_"+k];return`<div class="fb" id="fb-${p.id}-${k}">${f?fbHtml(f):baiSoat(p,k).trim()?`<button class="nut" data-a="soat" data-k="${k}" data-claude ${sm?"":"hidden"}>Nhờ Claude soát lỗi</button><p class="dem" role="status"></p>`:""}</div>`};
-const deBai=p=>`${p.de||""}\nDATA: ${JSON.stringify({table:p.bang,chart:p.bieudo})}`;
+const deBai=p=>`${p.de||""}\nDATA: ${JSON.stringify({table:p.bang,chart:p.bieudo,figure:p.mota})}`;
 const lenhSoat=(p,k)=>`You are an experienced IELTS Writing teacher correcting a band 7 learner who is aiming for band 8. Find genuine errors only.
 
 TASK SHOWN TO THE LEARNER:
@@ -264,10 +264,10 @@ const ve={
   return`${yeuCau(p)}<div class="doi">${de(p)}<div>${o(p,"bai","Bài viết, "+p.tu,"dai")}${het("Nộp sớm")}</div></div>`},
  khung(p){const x=X(p),k=x.b>=1;if(!k&&!x.t0)return cho(p);
   if(p.o)return`${k?"":yeuCau(p)}<div class="doi">${de(p)}<div>${p.o.map(([n,t])=>o(p,n,t,"",k)).join("")}${k?mau(p.mau,"Gợi ý"):het("Xem gợi ý")}</div></div>`;
-  return`${k?"":yeuCau(p)}<div class="doi">${de(p)}<div>${o(p,"ov","Overview (1–2 câu tiếng Anh, không số liệu)","",k)}<h2>Chia nhóm</h2><div class="nhom">${p.muc.map((m,i)=>`<span>${m}</span><span class="chon">${["1","2"].map(n=>`<button data-a="nhom" data-k="n${i}" data-v="${n}" aria-pressed="${x.v["n"+i]===n}" ${k?"disabled":""}>Nhóm ${n}</button>`).join("")}</span>`).join("")}</div>${o(p,"l1","Vì sao nhóm 1 đứng chung","",k)}${o(p,"l2","Vì sao nhóm 2 đứng chung","",k)}${k?mau(p.mau,"Gợi ý"):het("Xem gợi ý")}</div></div>`},
+  return`${k?"":yeuCau(p)}<div class="doi">${de(p)}<div>${o(p,"ov",p.nhan||"Overview (1–2 câu tiếng Anh, không số liệu)","",k)}<h2>Chia nhóm</h2><div class="nhom">${p.muc.map((m,i)=>`<span>${m}</span><span class="chon">${["1","2"].map(n=>`<button data-a="nhom" data-k="n${i}" data-v="${n}" aria-pressed="${x.v["n"+i]===n}" ${k?"disabled":""}>Nhóm ${n}</button>`).join("")}</span>`).join("")}</div>${o(p,"l1","Vì sao nhóm 1 đứng chung","",k)}${o(p,"l2","Vì sao nhóm 2 đứng chung","",k)}${k?mau(p.mau,"Gợi ý"):het("Xem gợi ý")}</div></div>`},
  loi(p){const x=X(p),k=x.b>=1;if(!k&&!x.t0)return cho(p);
   const n=p.cau.filter((_,i)=>ketCau(p,i)==="1").length;
-  return`${k?`<h2>Đúng ${n}/${p.cau.length} câu</h2>`:yeuCau(p)}<div class="doi">${de(p)}<ol class="ds" style="margin:0">${p.cau.map((q,i)=>{const r=k&&ketCau(p,i),v=x.v["c"+i]??q.c;return`<li class="o">${q.g?`<p class="hl">${q.g}</p>`:""}<label for="loi-c${i}">Câu ${i+1}</label><textarea id="loi-c${i}" data-k="c${i}" rows="2" spellcheck="false" ${k?"readonly":""}>${esc(v)}</textarea>${k?`<div class="hang">${q.mo&&r!=="0"||r==="?"||x.v["t"+i]?`<span>So với đáp án:</span>${tuCham("t"+i,x.v["t"+i])}`:`<span class="${r==="1"?"ok":"ko"}">${r==="1"?"✓ Đúng":"✗ Chưa đúng"}</span>`}</div><div class="mau hl"><p><b>${q.d[0]}</b></p><p>${q.y}</p></div>`:`<label class="tick"><input type="checkbox" id="loi-d${i}" data-k="d${i}" ${x.v["d"+i]?"checked":""}>Câu này đúng</label>`}</li>`}).join("")}</ol></div>${k?"":het("Đối chiếu đáp án")}`},
+  return`${k?`<h2>Đúng ${n}/${p.cau.length} câu</h2>`:yeuCau(p)}<div class="doi">${de(p)}<ol class="ds" style="margin:0">${p.cau.map((q,i)=>{const r=k&&ketCau(p,i),v=x.v["c"+i]??q.c;return`<li class="o">${q.g?`<p class="hl">${q.g}</p>`:""}<label for="loi-c${i}">Câu ${i+1}</label><textarea id="loi-c${i}" data-k="c${i}" rows="2" spellcheck="false" ${k?"readonly":""}>${esc(v)}</textarea>${k?`<div class="hang">${q.mo&&r!=="0"||r==="?"||x.v["t"+i]?`<span>So với đáp án:</span>${tuCham("t"+i,x.v["t"+i])}`:`<span class="${r==="1"?"ok":"ko"}">${r==="1"?"✓ Đúng":"✗ Chưa đúng"}</span>`}</div><div class="mau hl"><p><b>${q.d[0]}</b></p><p>${q.y}</p></div>`:`<label class="tick"><input type="checkbox" id="loi-d${i}" data-k="d${i}" ${x.v["d"+i]?"checked":""}>Câu này đúng sẵn, không cần sửa</label>`}</li>`}).join("")}</ol></div>${k?"":het("Đối chiếu đáp án")}`},
  the(p){const x=X(p);return`${yeuCau(p)}<ol class="ds">${p.the.map((t,i)=>{const k=x.v["m"+i];return`<li class="o"><p class="hl">${t.d}, <b>${t.k}</b></p>${o(p,"c"+i,"Câu của bạn","",k)}${k?`${mau(t.m)}<div class="hang"><span>Câu của bạn giữ được điểm in đậm và sạch lỗi?</span>${tuCham("t"+i,x.v["t"+i])}</div>`:`<div class="hang"><button class="nut" data-a="mothe" data-k="${i}">Đối chiếu</button></div>`}</li>`}).join("")}</ol>${xong(p)?soatO(p,"the"):""}`},
  lap(p){const x=X(p),v=x.v,nhan=["Vòng 1, "+p.tu,"Sửa lỗi vòng 1","Vòng 2, "+p.tu],yc=[p.yc,YC_SUA,YC_V2],dat=[p.dat,"","đoạn vòng 2 không còn lỗi đã sửa và vẫn đủ ý."];
   if(x.b<3&&!x.t0)return`<h2>${nhan[x.b]}</h2>${cho(p,yc[x.b],dat[x.b])}`;
@@ -284,7 +284,7 @@ const tom=q=>{const v=X(q).v;if(!xong(q)&&!Object.keys(v).length)return"Chưa l�
 const baoCao=()=>[`BÀI LÀM: ${BAI.ten} (${BAI.id})`,`Thời gian làm thực tế: ${doc(tongTg())} | Bắt đầu: ${S.tg.bd?luc(S.tg.bd):"–"} | Nộp: ${luc(Date.now())}`,`Theo ngày: ${theoNgay().map(([k,v])=>k+": "+doc(v)).join("; ")||"–"}`,...P.filter(q=>q.kieu!=="nop").map(q=>{const v=X(q).v,r=[`\n## ${q.ten} | đồng hồ: ${phut(q)} | làm thực tế: ${doc(phanTg(q))} | ${tom(q)}`];
  if(q.kieu==="viet")r.push(v.bai||"(trống)");
  if(q.kieu==="khung"&&!q.o)r.push("Overview: "+(v.ov||"(trống)"),...["1","2"].map(n=>`Nhóm ${n}: ${q.muc.filter((_,i)=>v["n"+i]===n).join(", ")||"(trống)"} | Lý do: ${v["l"+n]||"(trống)"}`));
- if(q.kieu==="loi")q.cau.forEach((c,i)=>r.push(`${i+1}. [${{1:"đúng",0:"chưa đúng","?":"chưa tự chấm"}[xong(q)?ketCau(q,i):"?"]}] ${v["d"+i]?"(đánh dấu câu đúng) ":""}${v["c"+i]??c.c}`));
+ if(q.kieu==="loi")q.cau.forEach((c,i)=>r.push(`${i+1}. [${{1:"đúng",0:"chưa đúng","?":"chưa tự chấm"}[xong(q)?ketCau(q,i):"?"]}] ${v["d"+i]&&chuan(v["c"+i]??c.c)===chuan(c.c)?"(đánh dấu câu đúng) ":""}${v["c"+i]??c.c}`));
  if(q.kieu==="the")q.the.forEach((t,i)=>r.push(`Thẻ ${i+1} (${t.d}, ${t.k}): ${v["c"+i]||"(trống)"}`));
  for(const k of["bai","the","v1","v2"])if(v["fb_"+k])r.push(`[Claude soát ${k}: ${v["fb_"+k].loi.length} lỗi] `+v["fb_"+k].loi.map(l=>`${l.sai} → ${l.sua} (${l.loai})`).join("; "));
  if(q.o)r.push(...q.o.map(([k,t])=>`${t}: ${v[k]||"(trống)"}`));
@@ -294,7 +294,7 @@ const baoCao=()=>[`BÀI LÀM: ${BAI.ten} (${BAI.id})`,`Thời gian làm thực t
 const dem=()=>{const p=cur(),x=X(p);document.querySelectorAll("main .ds textarea").forEach(t=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"});document.querySelectorAll("[data-dem]").forEach(d=>{const k=d.dataset.dem,t=x.v[k]||"";
   if(["l1","l2","sua"].includes(k)||p.o)return;
   const ok=p.kieu==="the"?hopLe(soTrong(p.the[k.slice(1)].d)).add(2010):soCua(p),la=ok&&t&&!(p.thi&&!xong(p))?soLa(t,ok):[];
-  d.innerHTML=`${dtu(t)} từ${p.thi&&!xong(p)?"":`, ${dcau(t)} câu`}${la.length?` <span class="canh">Số không có trong đề, hãy kiểm lại: ${la.map(n=>n.toLocaleString("en")).join(", ")}</span>`:""}`})};
+  const dai=["bai","v1","v2"].includes(k)&&!p.thi?dtu(t)-soTrong(p.tu||"").at(-1):0;d.innerHTML=`${dtu(t)} từ${dai>0?`, <span class="canh">vượt ${dai} từ</span>`:""}${p.thi&&!xong(p)?"":`, ${dcau(t)} câu`}${la.length?` <span class="canh">Số không có trong đề, hãy kiểm lại: ${la.map(n=>n.toLocaleString("en")).join(", ")}</span>`:""}`})};
 const menu=()=>{$("menu").innerHTML=P.map(p=>`<button data-a="di" data-k="${p.id}" aria-current="${p.id===S.cur}"><span>${p.ten}</span><small>${xong(p)?"✓":p.phut?buoc(p).join("–")+" phút":""}</small></button>`).join("")};
 const dongMenu=()=>{$("menu").hidden=$("nen").hidden=true;$("mo").setAttribute("aria-expanded","false")};
 let db=null;
@@ -330,7 +330,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b)
 $("mo").onclick=()=>{const m=$("menu").hidden;$("menu").hidden=$("nen").hidden=!m;$("mo").setAttribute("aria-expanded",m)};
 $("nen").onclick=dongMenu;$("hoih").onclick=()=>$("hoi").close();
 addEventListener("keydown",e=>{if(e.key==="Escape"){dongMenu();$("to").hidden=true}});
-let hen;$("main").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;S.tg.bd??=Date.now();X(cur()).v[k]=e.target.type==="checkbox"?+e.target.checked:e.target.value;dem();clearTimeout(hen);hen=setTimeout(luu,250)});
+/* Sửa câu gốc thì tự bỏ tick "đúng sẵn" */
+const boTick=k=>{const p=cur(),i=k.slice(1),h=$("loi-d"+i);if(p.kieu!=="loi"||k[0]!=="c"||!h?.checked||chuan(X(p).v[k])===chuan(p.cau[i].c))return;h.checked=false;X(p).v["d"+i]=0};
+let hen;$("main").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;S.tg.bd??=Date.now();X(cur()).v[k]=e.target.type==="checkbox"?+e.target.checked:e.target.value;boTick(k);dem();clearTimeout(hen);hen=setTimeout(luu,250)});
 addEventListener("pagehide",()=>{clearTimeout(hen);tinhGio();luu()});
 for(const e of["keydown","input","pointerdown","pointermove","touchstart","wheel","scroll"])addEventListener(e,()=>{thaoTac=Date.now()},{passive:true,capture:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){tinhGio();dangXem=false;luuTham()}else{moc=thaoTac=Date.now();dangXem=true}});

@@ -10,7 +10,7 @@ async def main():
     pg=await (await b.new_context(viewport={"width":1280,"height":860})).new_page(); er=[]
     pg.on("pageerror",lambda e:er.append(str(e))); pg.on("console",lambda m:er.append(m.text) if m.type=="error" and "fonts.g" not in m.text and "ERR_" not in m.text else None)
     await pg.add_init_script(STUB); await pg.clock.install(); await pg.goto("file://"+F)
-    P=await pg.evaluate("BAI.phan.map(p=>({id:p.id,kieu:p.kieu,ten:p.ten,o:p.o,phut:[].concat(p.phut||0),yc0:p.yc&&p.yc[0].replace(/<[^>]+>/g,''),cau:p.cau,the:p.the&&p.the.length}))")
+    P=await pg.evaluate("BAI.phan.map(p=>({id:p.id,kieu:p.kieu,ten:p.ten,o:p.o,thi:p.thi,phut:[].concat(p.phut||0),yc0:p.yc&&p.yc[0].replace(/<[^>]+>/g,''),cau:p.cau,the:p.the&&p.the.length}))")
     anh=lambda k:pg.screenshot(path=f"{RA}/{k}.png",full_page=True)
     main_=lambda:pg.inner_text("main")
     async def di(k): await pg.click("#mo"); await pg.click(f"nav [data-k={k}]")
@@ -20,11 +20,12 @@ async def main():
       if K in("khung","loi","lap","viet"):
         await anh(k+"-0"); await pg.click("main [data-a=bd]"); t=await main_(); assert "Yêu cầu" in t and q["yc0"][:25] in t,(k,"thiếu yêu cầu lúc làm")
       if K=="viet":
-        await pg.fill(f"#{k}-bai","The fees was lower."); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]"); await anh(k+"-1")
+        await pg.fill(f"#{k}-bai","word "*260); assert q.get("thi") or "vượt" in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower."); assert "vượt" not in await pg.inner_text(f"[data-dem=bai]"); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]"); await anh(k+"-1")
       if K=="khung":
         o="#"+k+"-"+(q["o"][0][0] if q["o"] else "ov"); await pg.fill(o,"Overall x."); await pg.clock.run_for(400); await pg.reload(); assert await pg.input_value(o)=="Overall x."
         await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.clock.run_for(600); assert await pg.is_editable(o) and (await pg.inner_text("#gio")).startswith("+"); await anh(k+"-1"); await pg.click("[data-a=het]"); await anh(k+"-2")
       if K=="loi":
+        i0=next(i for i,c in enumerate(q["cau"]) if not c.get("dung")); await pg.check(f"#{k}-d{i0}"); await pg.fill(f"#{k}-c{i0}",q["cau"][i0]["d"][0]); assert not await pg.is_checked(f"#{k}-d{i0}"),"sửa câu mà tick không tự bỏ"
         for i,c in enumerate(q["cau"]):
           if c.get("dung"): await pg.check(f"#{k}-d{i}")
           else: await pg.fill(f"#{k}-c{i}",c["d"][0])
