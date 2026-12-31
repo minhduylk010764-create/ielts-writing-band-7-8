@@ -9,6 +9,7 @@ Mỗi buổi là một trang HTML riêng, có yêu cầu đề, đồng hồ và
 | Ngày 3 | Biểu đồ cột và Task 2 Opinion | [task-1-2/ngay-3-cot-opinion.html](task-1-2/ngay-3-cot-opinion.html) |
 | Ngày 4 | Bản đồ và Task 2 Discussion | [task-1-2/ngay-4-ban-do-discussion.html](task-1-2/ngay-4-ban-do-discussion.html) |
 | Ngày 5 | Quy trình và Task 2 Advantages/Disadvantages | [task-1-2/ngay-5-quy-trinh-advantages.html](task-1-2/ngay-5-quy-trinh-advantages.html) |
+| Ngày 6 | Biểu đồ tròn và Task 2 Causes/Solutions | [task-1-2/ngay-6-bieu-do-tron-causes-solutions.html](task-1-2/ngay-6-bieu-do-tron-causes-solutions.html) |
 
 ## Cách làm bài
 
