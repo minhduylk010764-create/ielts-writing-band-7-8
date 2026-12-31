@@ -20,11 +20,16 @@ async def main():
       if K in("khung","loi","lap","viet"):
         await anh(k+"-0"); await pg.click("main [data-a=bd]"); t=await main_(); assert "Yêu cầu" in t and q["yc0"][:25] in t,(k,"thiếu yêu cầu lúc làm")
       if K=="viet":
-        await pg.fill(f"#{k}-bai","word "*260); assert q.get("thi") or "vượt" in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower."); assert "vượt" not in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","Short one. "+"word "*30+"end."); assert q.get("thi") or "Câu 2 dài 31 từ" in await pg.inner_text("[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower."); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]"); await anh(k+"-1")
+        await pg.fill(f"#{k}-bai","word "*260); assert q.get("thi") or "vượt" in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower."); assert "vượt" not in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","Short one. "+"word "*30+"end."); assert q.get("thi") or "Câu 2 dài 31 từ" in await pg.inner_text("[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower.")
+        if not q.get("thi"): await pg.click("[data-a=het]"); assert "Soát" in await pg.inner_text("#nhac") or "soát" in await pg.inner_text("#nhac"); assert await pg.is_editable(f"#{k}-bai"),"nộp sớm mà không nhắc soát"
+        await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]"); await anh(k+"-1")
       if K=="khung":
         o="#"+k+"-"+(q["o"][0][0] if q["o"] else "ov"); await pg.fill(o,"Overall x."); await pg.clock.run_for(400); await pg.reload(); assert await pg.input_value(o)=="Overall x."
         await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.clock.run_for(600); assert await pg.is_editable(o) and (await pg.inner_text("#gio")).startswith("+"); await anh(k+"-1"); await pg.click("[data-a=het]"); await anh(k+"-2")
       if K=="loi":
+        for i in range(len(q["cau"])): await pg.check(f"#{k}-d{i}")
+        await pg.click("[data-a=het]"); n=await pg.inner_text("#nhac"); so=sum(1 for c in q["cau"] if c.get("dung")); assert f"đang tick {len(q['cau'])} câu" in n and f"chỉ có {so}." in n,n
+        for i in range(len(q["cau"])): await pg.uncheck(f"#{k}-d{i}")
         i0=next(i for i,c in enumerate(q["cau"]) if not c.get("dung")); await pg.check(f"#{k}-d{i0}"); await pg.fill(f"#{k}-c{i0}",q["cau"][i0]["d"][0]); assert not await pg.is_checked(f"#{k}-d{i0}"),"sửa câu mà tick không tự bỏ"
         for i,c in enumerate(q["cau"]):
           if c.get("dung"): await pg.check(f"#{k}-d{i}")
@@ -37,7 +42,7 @@ async def main():
         await pg.fill(f"#{k}-v1","The fees was lower."); await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector("main [data-a=bd]"); await pg.click("main [data-a=bd]")
         await pg.evaluate("LOI_CODE='rate_limited'"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); assert "quá lượt" in await pg.inner_text(f"#fb-{k}-v1")
         await pg.evaluate("LOI_CODE=''"); await pg.click("[data-a=soat]"); await pg.clock.run_for(100); f=await pg.inner_text(f"#fb-{k}-v1"); assert "bịa" not in f and "1 chỗ" in f and await pg.evaluate(f"document.querySelectorAll('#fb-{k}-v1 img').length")==0
-        await pg.click("[data-a=het]"); assert "Còn câu 1" in await pg.inner_text("#chuasoi"),"chưa soi mà vẫn sang vòng 2"; await pg.fill(f"#{k}-s0","The fees were lower."); await pg.fill("[data-k=w0]","fees số nhiều"); await anh(k+"-1"); await pg.click("[data-a=het]"); assert "fees was" not in await main_(); await pg.click("main [data-a=bd]"); await pg.fill(f"#{k}-v2","The fees were lower."); await pg.click("[data-a=het]"); await anh(k+"-2")
+        await pg.click("[data-a=het]"); assert "Còn câu 1" in await pg.inner_text("#chuasoi"),"chưa soi mà vẫn sang vòng 2"; await pg.fill(f"#{k}-s0","The fees were lower."); await pg.fill("[data-k=w0]","fees số nhiều"); await anh(k+"-1"); await pg.click("[data-a=het]"); assert "fees was" not in await main_(); await pg.click("main [data-a=bd]"); await pg.fill(f"#{k}-v2","The fees were lower."); await pg.click("[data-a=het]"); assert "Còn" in await pg.inner_text("#nhac"); await pg.click("[data-a=het]"); await anh(k+"-2")
     await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); assert "lap" not in [q["kieu"] for q in P] or "The fees was lower. → The fees were lower. | vì: fees số nhiều" in bai; assert "Thời gian làm thực tế: " in bai and "Bắt đầu: –" not in bai; await anh("nop"); print(bai[:1500])
     open(RA+"/lenh.txt","w").write(await pg.evaluate("HOI.at(-1)||''"))
     for w in (360,820):
