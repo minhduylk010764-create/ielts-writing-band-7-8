@@ -12,7 +12,7 @@ async def main():
     await pg.add_init_script(STUB)
     if os.environ.get("NHAP"): await pg.add_init_script("if(!localStorage.length){const d="+open(os.environ["NHAP"]).read()+";localStorage.setItem(d[0],JSON.stringify(d[1]))}")
     await pg.clock.install(); await pg.goto("file://"+F)
-    P=await pg.evaluate("BAI.phan.map(p=>({id:p.id,kieu:p.kieu,ten:p.ten,o:p.o,thi:p.thi,hoi:p.hoi,viet:p.viet,trcc:p.trcc,cham:p.cham,lan2:p.lan2,gach:p.gach,nangSau:p.nangSau,phut:[].concat(p.phut||0),yc0:p.yc&&p.yc[0].replace(/<[^>]+>/g,''),cau:p.cau,the:p.the&&p.the.length}))")
+    P=await pg.evaluate("BAI.phan.map(p=>({id:p.id,kieu:p.kieu,ten:p.ten,o:p.o,thi:p.thi,hoi:p.hoi,viet:p.viet,trcc:p.trcc,cham:p.cham,lan2:p.lan2,gach:p.gach,nangSau:p.nangSau,lop:p.lop,trich:p.trich,moc:p.moc,sua:p.sua,phut:[].concat(p.phut||0),yc0:p.yc&&p.yc[0].replace(/<[^>]+>/g,''),cau:p.cau,the:p.the&&p.the.length}))")
     anh=lambda k:pg.screenshot(path=f"{RA}/{k}.png",full_page=True)
     async def kiem_tc(x,ch):
       f=await pg.inner_text(f"#fb-{x}"); assert "Theo tiêu chí" in f and "thiếu ví dụ" in f and "Chưa đạt" in f and "câu bịa" not in f and await pg.evaluate(f"document.querySelectorAll('#fb-{x} img').length")==0,f
@@ -27,10 +27,18 @@ async def main():
       if K=="viet":
         await pg.fill(f"#{k}-bai","word "*260); assert q.get("thi") or "vượt" in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower."); assert "vượt" not in await pg.inner_text(f"[data-dem=bai]"); await pg.fill(f"#{k}-bai","Short one. "+"word "*30+"end."); assert q.get("thi") or "Câu 2 dài 31 từ" in await pg.inner_text("[data-dem=bai]"); await pg.fill(f"#{k}-bai","The fees was lower.")
         if q["phut"][0]>1: await pg.click("[data-a=het]"); assert "Soát" in await pg.inner_text("#nhac") or "soát" in await pg.inner_text("#nhac"); assert await pg.is_editable(f"#{k}-bai"),"nộp sớm mà không nhắc soát"
+        if q.get("moc"):
+          assert not await pg.is_visible("#moc")
+          for a,(m,loi) in enumerate(q["moc"]):
+            await pg.clock.fast_forward(int((q["phut"][0]-m-([0]+[q["phut"][0]-x[0] for x in q["moc"]])[a])*60000)+(1000 if a==0 else 0)); await pg.clock.run_for(600); assert await pg.inner_text("#moc")==loi,(m,await pg.inner_text("#moc")); await pg.screenshot(path=f"{RA}/{k}-moc{m}.png")
         await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.wait_for_selector(f"#{k}-bai[readonly]")
+        for a,_ in q.get("trich") or []: await pg.fill(f"#{k}-{a}","cau vi du "+a)
         if q.get("nangSau"):
           for i in(0,2): await pg.click(f"[data-a=nang][data-k=z{i}]")
-        if q["cham"]:
+        if q["cham"] and q.get("thi"):
+          for i,c in enumerate(q["cham"]): await pg.click(f'[data-a=cham][data-k=h{i}][data-v="{i%2}"]')
+          assert all([await pg.input_value(f"#{k}-{a}")=="cau vi du "+a for a,_ in q.get("trich") or []])
+        elif q["cham"]:
           nut=await pg.inner_text("[data-a=soat]"); assert all(c[0] in nut for c in q["cham"]),nut
           await pg.click("[data-a=soat]"); await pg.clock.run_for(100); await kiem_tc(k+"-bai",q["cham"])
           for i,c in enumerate(q["cham"]): await pg.click(f'[data-a=cham][data-k=h{i}][data-v="{"8" if len(c)==4 else "1"}"]')
@@ -40,10 +48,15 @@ async def main():
         for i,h in enumerate(q["hoi"]): await pg.click(f'[data-k=q{i}][data-v="{h["dung"]}"]')
         for v in q["viet"] or []: await pg.fill(f"#{k}-{v[0]}","This weight gain is serious.")
         await pg.clock.run_for(400); await pg.reload(); assert await pg.get_attribute(f'[data-k=q1][data-v="{q["hoi"][1]["dung"]}"]',"aria-pressed")=="true"
-        await anh(k+"-1"); await pg.click("[data-a=het]"); h2=await pg.inner_text("main h2"); print(k,h2); assert h2==f"Đúng {len(q['hoi'])}/{len(q['hoi'])} câu"; await anh(k+"-2")
+        await anh(k+"-1"); await pg.click("[data-a=het]"); h2=await pg.inner_text("main h2"); print(k,h2); assert h2==f"Đúng {len(q['hoi'])}/{len(q['hoi'])} câu"
+        for i,c in enumerate(q["cham"] or []): await pg.click(f'[data-a=cham][data-k=h{i}][data-v="{i%2}"]')
+        await anh(k+"-2")
       if K=="khung":
         o="#"+k+"-"+(q["o"][0][0] if q["o"] else "ov"); await pg.fill(o,"Overall x."); await pg.clock.run_for(400); await pg.reload(); assert await pg.input_value(o)=="Overall x."
-        await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.clock.run_for(600); assert await pg.is_editable(o) and (await pg.inner_text("#gio")).startswith("+"); await anh(k+"-1"); await pg.click("[data-a=het]"); await anh(k+"-2")
+        await pg.clock.fast_forward((q["phut"][0]+1)*60000); await pg.clock.run_for(600); assert await pg.is_editable(o) and (await pg.inner_text("#gio")).startswith("+"); await anh(k+"-1"); await pg.click("[data-a=het]")
+        if q.get("sua"):
+          n=await pg.inner_text("#nhac"); assert "Còn trống: "+q["o"][1][1].split(":")[0] in n,n; await pg.click("[data-a=het]"); assert await pg.is_editable(o),"dàn ý bị khóa"; await pg.fill(o,"Sửa lại.")
+        await anh(k+"-2")
       if K=="loi":
         if q.get("gach"):
           assert all(c["u"] in c["c"] and not c.get("dung") for c in q["cau"]) and await pg.evaluate("document.querySelectorAll('main .gc').length")==len(q["cau"]) and not await pg.query_selector(f"#{k}-d0")
@@ -85,7 +98,7 @@ async def main():
         await pg.fill(f"#{k}-v2","The fees were lower."); await pg.click("[data-a=het]"); assert "Còn" in await pg.inner_text("#nhac"); await pg.click("[data-a=het]")
         for i,c in enumerate(q["cham"] or []): await pg.click(f'[data-a=cham][data-k=h{i}][data-v="{6+i%3 if len(c)==4 else i%2}"]')
         await anh(k+"-2")
-    await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); assert "lap" not in [q["kieu"] for q in P] or "The fees was lower. → The fees were lower. | vì: fees số nhiều" in bai; assert "Thời gian làm thực tế: " in bai and "Bắt đầu: –" not in bai; await anh("nop"); assert not any(q["cham"] for q in P) or "Tự chấm:" in bai and "[Claude chấm" in bai; assert not any(len(c)==4 for q in P for c in q["cham"] or []) or all(t in bai for t in ("Mức 8: ","Mức 7: ","Dưới 7: ")); assert not any(q["trcc"] for q in P) or "Vai trò từng câu vòng 1: 1 Ý chính" in bai and "Hai dòng chọn nâng: " in bai and "(chưa chọn)\nVòng 2" not in bai; assert not any(q.get("lan2") for q in P) or "Vòng 2, đề mới (" in bai; assert not any(q.get("nangSau") for q in P) or "Hai điểm chọn nâng ở bài sau: " in bai and "nâng ở bài sau: (chưa chọn)" not in bai; print(bai)
+    await pg.click("#bnop"); await pg.clock.run_for(100); bai=await pg.evaluate("G[0][1].bai"); assert "Đã nộp" in await pg.inner_text("#bao") and all(q["ten"] in bai for q in P if q["kieu"]!="nop"); assert "lap" not in [q["kieu"] for q in P] or "The fees was lower. → The fees were lower. | vì: fees số nhiều" in bai; assert "Thời gian làm thực tế: " in bai and "Bắt đầu: –" not in bai; await anh("nop"); assert not any(q["cham"] for q in P) or "Tự chấm:" in bai and ("[Claude chấm" in bai or not any(q["cham"] and not q.get("thi") and q["kieu"]!="tc" for q in P)); assert not any(q.get("trich") for q in P) or "cau vi du" in bai ; assert not any(q.get("lop") for q in P) or all(q["lop"][h["dung"]-1] in bai for q in P if q.get("lop") for h in q["hoi"]); assert not any(len(c)==4 for q in P for c in q["cham"] or []) or all(t in bai for t in ("Mức 8: ","Mức 7: ","Dưới 7: ")); assert not any(q["trcc"] for q in P) or "Vai trò từng câu vòng 1: 1 Ý chính" in bai and "Hai dòng chọn nâng: " in bai and "(chưa chọn)\nVòng 2" not in bai; assert not any(q.get("lan2") for q in P) or "Vòng 2, đề mới (" in bai; assert not any(q.get("nangSau") for q in P) or "Hai điểm chọn nâng ở bài sau: " in bai and "nâng ở bài sau: (chưa chọn)" not in bai; print(bai)
     open(RA+"/lenh.txt","w").write(await pg.evaluate("HOI.at(-1)||''"))
     for w in (360,820):
       m=await (await b.new_context(viewport={"width":w,"height":740},color_scheme="dark")).new_page(); await m.goto("file://"+F)
